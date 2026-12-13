@@ -1,3 +1,4 @@
+use crate::accounts;
 use crate::auth;
 use crate::catalog;
 use crate::error::{AppError, AppResult};
@@ -6,7 +7,7 @@ use crate::instances;
 use crate::java;
 use crate::minecraft;
 use crate::models::{
-    Account, AppConfig, AuthStatus, Bootstrap, CatalogData, CatalogEntry, CreateInstanceRequest,
+    AccountsState, AppConfig, Bootstrap, CatalogData, CatalogEntry, CreateInstanceRequest,
     DeviceCode, GithubStatus, HashResult, ImportInstanceRequest, InstallCatalogRequest,
     InstalledVersion, InstanceView, JavaRuntime, MinecraftVersion, ModFile, PublishRequest,
     PublishResult, UpdateCheck, UpdateInstanceMetadata,
@@ -21,9 +22,16 @@ type SharedState<'a> = State<'a, Arc<AppState>>;
 
 #[tauri::command]
 pub async fn get_bootstrap(state: SharedState<'_>) -> AppResult<Bootstrap> {
+    // Migra (una sola vez) el token de la versión anterior con un tiempo máximo de espera.
+    let _ = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        auth::migrate_legacy_session(&state),
+    )
+    .await;
     let config = state.config().await;
     let instances = instances::list_instances(&state).await?;
     let account = state.account().await;
+    let accounts = accounts::list(&state).await;
     let catalog = state.catalog.read().await.clone();
     Ok(Bootstrap {
         app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -40,6 +48,7 @@ pub async fn get_bootstrap(state: SharedState<'_>) -> AppResult<Bootstrap> {
         catalog,
         instances,
         account,
+        accounts,
     })
 }
 
@@ -50,6 +59,13 @@ pub async fn get_config(state: SharedState<'_>) -> AppResult<AppConfig> {
 
 #[tauri::command]
 pub async fn save_config(state: SharedState<'_>, mut config: AppConfig) -> AppResult<AppConfig> {
+    // Las cuentas solo se modifican con los comandos `accounts_*`: una copia
+    // desactualizada de la interfaz nunca debe sobrescribirlas.
+    {
+        let current = state.config().await;
+        config.accounts = current.accounts;
+        config.active_account = current.active_account;
+    }
     if config.game_dir.trim().is_empty() {
         config.game_dir = state
             .paths
@@ -319,8 +335,35 @@ pub async fn java_install(state: SharedState<'_>, major: u32) -> AppResult<JavaR
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-pub async fn auth_status(state: SharedState<'_>) -> AppResult<AuthStatus> {
-    Ok(auth::status(&state).await)
+pub async fn accounts_list(state: SharedState<'_>) -> AppResult<AccountsState> {
+    Ok(accounts::list(&state).await)
+}
+
+#[tauri::command]
+pub async fn accounts_add_offline(
+    state: SharedState<'_>,
+    username: String,
+) -> AppResult<AccountsState> {
+    accounts::add_offline(&state, &username).await
+}
+
+#[tauri::command]
+pub async fn accounts_rename_offline(
+    state: SharedState<'_>,
+    id: String,
+    username: String,
+) -> AppResult<AccountsState> {
+    accounts::rename_offline(&state, &id, &username).await
+}
+
+#[tauri::command]
+pub async fn accounts_set_active(state: SharedState<'_>, id: String) -> AppResult<AccountsState> {
+    accounts::set_active(&state, &id).await
+}
+
+#[tauri::command]
+pub async fn accounts_remove(state: SharedState<'_>, id: String) -> AppResult<AccountsState> {
+    accounts::remove(&state, &id).await
 }
 
 #[tauri::command]
@@ -329,18 +372,11 @@ pub async fn auth_start(state: SharedState<'_>) -> AppResult<DeviceCode> {
 }
 
 #[tauri::command]
-pub async fn auth_complete(state: SharedState<'_>, device_code: String) -> AppResult<Account> {
+pub async fn auth_complete(
+    state: SharedState<'_>,
+    device_code: String,
+) -> AppResult<AccountsState> {
     auth::complete_device_flow(&state, &device_code).await
-}
-
-#[tauri::command]
-pub async fn auth_restore(state: SharedState<'_>) -> AppResult<Option<Account>> {
-    auth::restore_session(&state).await
-}
-
-#[tauri::command]
-pub async fn auth_logout(state: SharedState<'_>) -> AppResult<()> {
-    auth::logout(&state).await
 }
 
 // ---------------------------------------------------------------------------

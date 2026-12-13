@@ -38,6 +38,7 @@ export function LibraryPage({ onNavigate }: { onNavigate: (page: PageId) => void
     instances,
     config,
     account,
+    accounts,
     installs,
     running,
     install,
@@ -70,7 +71,7 @@ export function LibraryPage({ onNavigate }: { onNavigate: (page: PageId) => void
 
   async function handlePlay(instance: InstanceView) {
     if (!running[instance.id] && !account) {
-      notify("Inicia sesión con Microsoft en Perfil antes de jugar.", "error");
+      notify(accounts?.capabilities.playBlockedReason ?? "Selecciona o crea una cuenta en Perfil para jugar.", "error");
       onNavigate("perfil");
       return;
     }

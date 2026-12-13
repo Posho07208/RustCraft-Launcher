@@ -1,9 +1,9 @@
 use super::{install, version};
-use crate::auth;
+use crate::accounts;
 use crate::error::{AppError, AppResult};
 use crate::instances;
 use crate::java;
-use crate::models::{Instance, InstanceEvent};
+use crate::models::{AccountKind, Instance, InstanceEvent};
 use crate::state::AppState;
 use crate::util::{now_rfc3339, split_args};
 use std::collections::HashMap;
@@ -20,7 +20,9 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
             "Minecraft ya se está ejecutando (PID {pid})."
         )));
     }
-    let session = auth::ensure_session(state).await?;
+    // Una única decisión de identidad: Premium (token oficial verificado) o No Premium (offline).
+    // Si no hay cuenta activa o la licencia no se puede verificar, no se lanza.
+    let identity = accounts::launch_identity(state).await?;
     let config = state.config().await;
     let (mut instance, resolved) = install::ensure_ready(state, id).await?;
 
@@ -60,7 +62,7 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
     features.insert("is_quick_play_realms".to_string(), false);
 
     let mut substitutions: HashMap<&str, String> = HashMap::new();
-    substitutions.insert("auth_player_name", session.account.name.clone());
+    substitutions.insert("auth_player_name", identity.name.clone());
     substitutions.insert("version_name", resolved.id.clone());
     substitutions.insert("game_directory", game_dir.to_string_lossy().to_string());
     substitutions.insert("assets_root", shared.join("assets").to_string_lossy().to_string());
@@ -82,17 +84,19 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
             .or_else(|| resolved.assets.clone())
             .unwrap_or_else(|| "legacy".into()),
     );
-    substitutions.insert(
-        "auth_uuid",
-        session.account.id.replace('-', ""),
-    );
-    substitutions.insert("auth_access_token", session.access_token.clone());
-    substitutions.insert("auth_session", session.access_token.clone());
-    substitutions.insert("user_type", "msa".into());
+    substitutions.insert("auth_uuid", identity.uuid.clone());
+    substitutions.insert("auth_access_token", identity.access_token.clone());
+    substitutions.insert("auth_session", identity.access_token.clone());
+    substitutions.insert("user_type", identity.user_type.into());
     substitutions.insert("user_properties", "{}".into());
-    substitutions.insert("clientid", config.auth.client_id.clone());
-    substitutions.insert("auth_xuid", session.xuid.clone().unwrap_or_default());
-    substitutions.insert("xuid", session.xuid.clone().unwrap_or_default());
+    // `clientid` y `xuid` solo existen en sesiones Microsoft; en las No Premium van vacíos.
+    let is_microsoft = identity.kind == AccountKind::Microsoft;
+    substitutions.insert(
+        "clientid",
+        if is_microsoft { config.auth.client_id.clone() } else { String::new() },
+    );
+    substitutions.insert("auth_xuid", identity.xuid.clone().unwrap_or_default());
+    substitutions.insert("xuid", identity.xuid.clone().unwrap_or_default());
     substitutions.insert("version_type", resolved.version_type.clone());
     substitutions.insert("natives_directory", natives_dir.to_string_lossy().to_string());
     substitutions.insert("launcher_name", "RustCraft".into());
@@ -180,6 +184,8 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
         ));
     };
 
+    game_args = strip_empty_value_flags(game_args);
+
     if !game_args.iter().any(|a| a == "--width") {
         game_args.push("--width".into());
         game_args.push(width.to_string());
@@ -211,11 +217,12 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
         use std::io::Write;
         writeln!(
             header,
-            "RustCraft Launcher {} · {} · Minecraft {} / {}",
+            "RustCraft Launcher {} · {} · Minecraft {} / {} · cuenta: {}",
             env!("CARGO_PKG_VERSION"),
             chrono::Local::now().to_rfc3339(),
             resolved.id,
-            instance.loader.label()
+            instance.loader.label(),
+            crate::permissions::kind_label(identity.kind)
         )?;
     }
 
@@ -331,6 +338,26 @@ pub async fn launch_instance(state: &Arc<AppState>, id: &str) -> AppResult<u32> 
     Ok(pid)
 }
 
+/// Elimina `--clientId`/`--xuid` cuando su valor quedó vacío (sesiones No Premium),
+/// para no pasar argumentos vacíos que algunas versiones del cliente rechazan.
+fn strip_empty_value_flags(args: Vec<String>) -> Vec<String> {
+    const FLAGS: [&str; 2] = ["--clientId", "--xuid"];
+    let mut result = Vec::with_capacity(args.len());
+    let mut iter = args.into_iter().peekable();
+    while let Some(arg) = iter.next() {
+        if FLAGS.contains(&arg.as_str()) {
+            if let Some(next) = iter.peek() {
+                if next.is_empty() {
+                    iter.next();
+                    continue;
+                }
+            }
+        }
+        result.push(arg);
+    }
+    result
+}
+
 fn substitute(value: &str, map: &HashMap<&str, String>) -> String {
     let mut result = value.to_string();
     for (key, replacement) in map {
@@ -393,4 +420,69 @@ pub async fn stop_instance(state: &Arc<AppState>, id: &str) -> AppResult<()> {
 
 pub fn log_path_for(instance: &Instance) -> PathBuf {
     Path::new(&instance.game_dir).join("logs")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn v(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn quita_flags_vacios_y_conserva_el_resto() {
+        let args = v(&[
+            "--username", "Steve", "--clientId", "", "--xuid", "", "--uuid", "abc", "--userType", "legacy",
+        ]);
+        assert_eq!(
+            strip_empty_value_flags(args),
+            v(&["--username", "Steve", "--uuid", "abc", "--userType", "legacy"])
+        );
+    }
+
+    #[test]
+    fn conserva_flags_con_valor() {
+        let args = v(&["--clientId", "123", "--xuid", "999", "--userType", "msa"]);
+        assert_eq!(strip_empty_value_flags(args.clone()), args);
+    }
+
+    #[test]
+    fn sustituye_variables_de_sesion() {
+        let mut map: HashMap<&str, String> = HashMap::new();
+        map.insert("auth_player_name", "Steve".into());
+        map.insert("user_type", "legacy".into());
+        assert_eq!(
+            substitute("--username ${auth_player_name} --userType ${user_type}", &map),
+            "--username Steve --userType legacy"
+        );
+    }
+
+    #[test]
+    fn argumentos_modernos_de_sesion_offline() {
+        // Forma habitual de `arguments.game` en versiones modernas.
+        let template = v(&[
+            "--username", "${auth_player_name}", "--uuid", "${auth_uuid}",
+            "--accessToken", "${auth_access_token}", "--clientId", "${clientid}",
+            "--xuid", "${auth_xuid}", "--userType", "${user_type}", "--version", "${version_name}",
+        ]);
+        let mut map: HashMap<&str, String> = HashMap::new();
+        map.insert("auth_player_name", "Jugador_1".into());
+        map.insert("auth_uuid", crate::accounts::offline_uuid("Jugador_1"));
+        map.insert("auth_access_token", "0".into());
+        map.insert("clientid", String::new());
+        map.insert("auth_xuid", String::new());
+        map.insert("user_type", "legacy".into());
+        map.insert("version_name", "1.20.1".into());
+        let args = strip_empty_value_flags(template.iter().map(|a| substitute(a, &map)).collect());
+        let uuid = crate::accounts::offline_uuid("Jugador_1");
+        assert_eq!(
+            args,
+            v(&[
+                "--username", "Jugador_1", "--uuid", uuid.as_str(), "--accessToken", "0",
+                "--userType", "legacy", "--version", "1.20.1",
+            ])
+        );
+        assert!(!args.iter().any(|a| a.is_empty() || a.contains("${")));
+    }
 }

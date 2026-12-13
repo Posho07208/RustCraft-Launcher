@@ -1,5 +1,6 @@
 use crate::error::{AppError, AppResult};
-use crate::models::{Account, AccountSession, AuthStatus, DeviceCode};
+use crate::accounts;
+use crate::models::{Account, AccountKind, AccountSession, AccountsState, DeviceCode};
 use crate::secrets;
 use crate::state::AppState;
 use crate::util::USER_AGENT;
@@ -94,18 +95,6 @@ fn require_client_id(state_config: &crate::models::AppConfig) -> AppResult<Strin
     Ok(client_id)
 }
 
-pub async fn status(state: &AppState) -> AuthStatus {
-    let config = state.config().await;
-    let account = state.account().await;
-    let stored = secrets::get_refresh_token().ok().flatten().is_some();
-    AuthStatus {
-        connected: account.is_some(),
-        account,
-        client_id_configured: !config.auth.client_id.trim().is_empty(),
-        has_stored_session: stored,
-    }
-}
-
 pub async fn start_device_flow(state: &AppState) -> AppResult<DeviceCode> {
     let config = state.config().await;
     let client_id = require_client_id(&config)?;
@@ -137,7 +126,10 @@ pub async fn start_device_flow(state: &AppState) -> AppResult<DeviceCode> {
     Ok(result)
 }
 
-pub async fn complete_device_flow(state: &AppState, device_code: &str) -> AppResult<Account> {
+pub async fn complete_device_flow(
+    state: &AppState,
+    device_code: &str,
+) -> AppResult<AccountsState> {
     let config = state.config().await;
     let client_id = require_client_id(&config)?;
     let base = tenant_base(&config);
@@ -165,14 +157,20 @@ pub async fn complete_device_flow(state: &AppState, device_code: &str) -> AppRes
         let status = response.status();
         let token: TokenResponse = response.json().await.unwrap_or_default();
         if status.is_success() && !token.access_token.is_empty() {
-            if !token.refresh_token.is_empty() {
-                secrets::set_refresh_token(&token.refresh_token)?;
-            }
+            // La cadena Xbox → XSTS → Minecraft confirma que la cuenta posee
+            // Minecraft: Java Edition. Si falla, no se guarda nada.
             let session = minecraft_chain(state, &token.access_token).await?;
-            let account = session.account.clone();
-            *state.auth.write().await = Some(session);
+            if !token.refresh_token.is_empty() {
+                secrets::set_refresh_token(&session.account.id, &token.refresh_token)?;
+            }
+            accounts::upsert_microsoft(state, &session, true).await?;
+            state
+                .auth
+                .write()
+                .await
+                .insert(session.account.id.clone(), session);
             *state.device_flow.lock() = None;
-            return Ok(account);
+            return Ok(accounts::list(state).await);
         }
         match token.error.as_deref() {
             Some("authorization_pending") => {}
@@ -266,10 +264,13 @@ async fn minecraft_chain(state: &AppState, ms_access_token: &str) -> AppResult<A
         .send()
         .await?;
     if !mc_response.status().is_success() {
-        return Err(AppError::Auth(
-            "Minecraft rechazó la sesión de Xbox. Verifica que la cuenta tenga una licencia de Minecraft: Java Edition."
-                .into(),
-        ));
+        let status = mc_response.status();
+        let body = mc_response.text().await.unwrap_or_default();
+        return Err(AppError::Auth(minecraft_error_message(
+            "Minecraft rechazó la sesión de Xbox",
+            status.as_u16(),
+            &body,
+        )));
     }
     let mc: MinecraftTokenResponse = mc_response.json().await?;
 
@@ -281,10 +282,13 @@ async fn minecraft_chain(state: &AppState, ms_access_token: &str) -> AppResult<A
         .send()
         .await?;
     if !profile_response.status().is_success() {
-        return Err(AppError::Auth(
-            "La cuenta de Microsoft no tiene un perfil de Minecraft: Java Edition."
-                .into(),
-        ));
+        let status = profile_response.status();
+        let body = profile_response.text().await.unwrap_or_default();
+        return Err(AppError::Auth(minecraft_error_message(
+            "No se pudo obtener el perfil de Minecraft: Java Edition",
+            status.as_u16(),
+            &body,
+        )));
     }
     let profile: MinecraftProfile = profile_response.json().await?;
     let skin_url = profile
@@ -300,6 +304,7 @@ async fn minecraft_chain(state: &AppState, ms_access_token: &str) -> AppResult<A
             id: profile.id,
             name: profile.name,
             skin_url,
+            kind: AccountKind::Microsoft,
         },
         access_token: mc.access_token,
         xuid,
@@ -307,15 +312,12 @@ async fn minecraft_chain(state: &AppState, ms_access_token: &str) -> AppResult<A
     })
 }
 
-pub async fn restore_session(state: &AppState) -> AppResult<Option<Account>> {
-    if let Some(session) = state.session().await {
-        if session.expires_at > chrono::Utc::now() + chrono::Duration::seconds(120) {
-            return Ok(Some(session.account));
-        }
-    }
-    let Some(refresh_token) = secrets::get_refresh_token()? else {
-        return Ok(None);
-    };
+/// Renueva el token de Microsoft con un refresh token. Devuelve `None` si Microsoft
+/// indica que el usuario debe volver a iniciar sesión.
+async fn refresh_microsoft_token(
+    state: &AppState,
+    refresh_token: &str,
+) -> AppResult<Option<TokenResponse>> {
     let config = state.config().await;
     let client_id = require_client_id(&config)?;
     let base = tenant_base(&config);
@@ -326,7 +328,7 @@ pub async fn restore_session(state: &AppState) -> AppResult<Option<Account>> {
         .form(&[
             ("client_id", client_id.as_str()),
             ("grant_type", "refresh_token"),
-            ("refresh_token", refresh_token.as_str()),
+            ("refresh_token", refresh_token),
             ("scope", SCOPE),
         ])
         .send()
@@ -338,8 +340,6 @@ pub async fn restore_session(state: &AppState) -> AppResult<Option<Account>> {
             token.error.as_deref(),
             Some("invalid_grant") | Some("interaction_required") | Some("consent_required")
         ) {
-            let _ = secrets::delete_refresh_token();
-            *state.auth.write().await = None;
             return Ok(None);
         }
         return Err(AppError::Auth(format!(
@@ -347,35 +347,154 @@ pub async fn restore_session(state: &AppState) -> AppResult<Option<Account>> {
             token.error.unwrap_or_else(|| "respuesta inválida".into())
         )));
     }
-    if !token.refresh_token.is_empty() {
-        secrets::set_refresh_token(&token.refresh_token)?;
-    }
-    let session = minecraft_chain(state, &token.access_token).await?;
-    let account = session.account.clone();
-    *state.auth.write().await = Some(session);
-    Ok(Some(account))
+    Ok(Some(token))
 }
 
-pub async fn ensure_session(state: &AppState) -> AppResult<AccountSession> {
-    if let Some(session) = state.session().await {
-        if session.expires_at > chrono::Utc::now() + chrono::Duration::seconds(120) {
+fn session_is_fresh(session: &AccountSession) -> bool {
+    session.expires_at > chrono::Utc::now() + chrono::Duration::seconds(120)
+}
+
+/// Restaura la sesión de una cuenta Microsoft usando su refresh token guardado.
+/// Devuelve `None` si la cuenta ya no tiene sesión válida (hay que iniciar sesión de nuevo).
+pub async fn restore_session(
+    state: &AppState,
+    account_id: &str,
+) -> AppResult<Option<AccountSession>> {
+    if let Some(session) = state.session(account_id).await {
+        if session_is_fresh(&session) {
+            return Ok(Some(session));
+        }
+    }
+    let Some(refresh_token) = secrets::get_refresh_token(account_id)? else {
+        state.auth.write().await.remove(account_id);
+        return Ok(None);
+    };
+    let Some(token) = refresh_microsoft_token(state, &refresh_token).await? else {
+        let _ = secrets::delete_refresh_token(account_id);
+        state.auth.write().await.remove(account_id);
+        return Ok(None);
+    };
+    let session = minecraft_chain(state, &token.access_token).await?;
+    if session.account.id != account_id {
+        return Err(AppError::Auth(
+            "La sesión renovada pertenece a otra cuenta de Microsoft. Vuelve a iniciar sesión."
+                .into(),
+        ));
+    }
+    if !token.refresh_token.is_empty() {
+        secrets::set_refresh_token(account_id, &token.refresh_token)?;
+    }
+    // Mantiene al día el nombre y la skin guardados.
+    accounts::upsert_microsoft(state, &session, false).await?;
+    state
+        .auth
+        .write()
+        .await
+        .insert(account_id.to_string(), session.clone());
+    Ok(Some(session))
+}
+
+/// Devuelve una sesión válida para la cuenta indicada o un error explicando qué hacer.
+pub async fn ensure_session(state: &AppState, account_id: &str) -> AppResult<AccountSession> {
+    if let Some(session) = state.session(account_id).await {
+        if session_is_fresh(&session) {
             return Ok(session);
         }
     }
-    restore_session(state).await?;
-    state.session().await.ok_or_else(|| {
-        AppError::Auth(
-            "Inicia sesión con tu cuenta de Microsoft para jugar. Ve a Perfil → Iniciar sesión."
-                .into(),
-        )
-    })
+    match restore_session(state, account_id).await? {
+        Some(session) => Ok(session),
+        None => {
+            let name = state
+                .config()
+                .await
+                .accounts
+                .iter()
+                .find(|a| a.id == account_id)
+                .map(|a| a.name.clone())
+                .unwrap_or_default();
+            Err(AppError::Auth(format!(
+                "La sesión de Microsoft de {name} caducó. Ve a Perfil y vuelve a iniciar sesión con esa cuenta."
+            )))
+        }
+    }
 }
 
-pub async fn logout(state: &AppState) -> AppResult<()> {
-    secrets::delete_refresh_token()?;
-    *state.auth.write().await = None;
+/// Cierra la sesión de una cuenta Microsoft: borra su token del almacén seguro y de memoria.
+pub async fn logout(state: &AppState, account_id: &str) -> AppResult<()> {
+    secrets::delete_refresh_token(account_id)?;
+    state.auth.write().await.remove(account_id);
     *state.device_flow.lock() = None;
     Ok(())
+}
+
+/// Migra el token de la versión anterior (una sola sesión global) a una cuenta guardada.
+/// Es silencioso: si algo falla, el token se conserva para reintentarlo más tarde.
+pub async fn migrate_legacy_session(state: &AppState) {
+    let Ok(Some(legacy)) = secrets::get_legacy_refresh_token() else {
+        return;
+    };
+    let config = state.config().await;
+    if config.auth.client_id.trim().is_empty() {
+        return;
+    }
+    match refresh_microsoft_token(state, &legacy).await {
+        Ok(Some(token)) => {
+            let Ok(session) = minecraft_chain(state, &token.access_token).await else {
+                return;
+            };
+            let new_refresh = if token.refresh_token.is_empty() {
+                legacy.as_str()
+            } else {
+                token.refresh_token.as_str()
+            };
+            if secrets::set_refresh_token(&session.account.id, new_refresh).is_err() {
+                return;
+            }
+            if accounts::upsert_microsoft(state, &session, false).await.is_ok() {
+                let _ = secrets::delete_legacy_refresh_token();
+                state
+                    .auth
+                    .write()
+                    .await
+                    .insert(session.account.id.clone(), session);
+                log::info!("Sesión de Microsoft anterior migrada al nuevo gestor de cuentas");
+            }
+        }
+        Ok(None) => {
+            // El token ya no es válido: se elimina.
+            let _ = secrets::delete_legacy_refresh_token();
+        }
+        Err(error) => log::warn!("No se pudo migrar la sesión anterior: {error}"),
+    }
+}
+
+/// Mensaje legible con el motivo real que devuelve Mojang (sin tokens ni datos sensibles).
+fn minecraft_error_message(context: &str, status: u16, body: &str) -> String {
+    let value: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    let field = |name: &str| -> Option<String> {
+        value
+            .get(name)
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(200).collect())
+    };
+    let detail = [field("errorType"), field("error"), field("errorMessage"), field("developerMessage")]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    let hint = if detail.to_lowercase().contains("invalid app registration") {
+        " La aplicación de Microsoft Entra aún no está aprobada por Mojang para usar el login de Minecraft: solicita la aprobación en https://aka.ms/AppRegInfo."
+    } else if status == 404 {
+        " La cuenta no tiene un perfil de Minecraft: Java Edition."
+    } else {
+        ""
+    };
+    if detail.is_empty() {
+        format!("{context} (HTTP {status}).{hint}")
+    } else {
+        format!("{context} (HTTP {status}: {detail}).{hint}")
+    }
 }
 
 fn xsts_error_message(body: &str) -> String {
@@ -408,4 +527,23 @@ fn safe_endpoint_error(body: &str) -> String {
         .and_then(|v| v.as_str())
         .map(|s| s.chars().take(300).collect())
         .unwrap_or_else(|| "error desconocido".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detecta_app_no_aprobada() {
+        let body = r#"{"path":"/authentication/login_with_xbox","errorType":"FORBIDDEN","error":"FORBIDDEN","errorMessage":"Invalid app registration, see https://aka.ms/AppRegInfo for more information","developerMessage":"Invalid app registration"}"#;
+        let msg = minecraft_error_message("Minecraft rechazó la sesión de Xbox", 403, body);
+        assert!(msg.contains("HTTP 403"));
+        assert!(msg.contains("aka.ms/AppRegInfo"));
+    }
+
+    #[test]
+    fn perfil_inexistente_explica_la_licencia() {
+        let msg = minecraft_error_message("perfil", 404, "{}");
+        assert!(msg.contains("no tiene un perfil"));
+    }
 }

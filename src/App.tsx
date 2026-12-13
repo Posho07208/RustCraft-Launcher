@@ -12,10 +12,11 @@ import { DownloadsPage } from "./pages/Downloads";
 import { AdminPage } from "./pages/Admin";
 import { SettingsPage } from "./pages/Settings";
 import { ProfilePage } from "./pages/Profile";
+import { AccountSetupPage } from "./pages/AccountSetup";
 import logoUrl from "../assets/icon.svg";
 
 export default function App() {
-  const { ready, fatal, appVersion } = useLauncher();
+  const { ready, fatal, appVersion, needsAccountSetup } = useLauncher();
   const [page, setPage] = useState<PageId>("inicio");
 
   if (fatal) {
@@ -46,6 +47,16 @@ export default function App() {
             <Loader2 size={22} className="spin" />
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (needsAccountSetup) {
+    return (
+      <div className="app-shell">
+        <Titlebar />
+        <AccountSetupPage />
+        <Toasts />
       </div>
     );
   }

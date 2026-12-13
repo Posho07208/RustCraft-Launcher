@@ -29,13 +29,36 @@ pub fn delete_github_token() -> AppResult<()> {
     }
 }
 
-pub fn set_refresh_token(token: &str) -> AppResult<()> {
-    entry(MS_REFRESH_TOKEN)?.set_password(token)?;
+/// Nombre de la entrada del almacén seguro para el refresh token de una cuenta.
+fn account_token_name(account_id: &str) -> String {
+    format!("{MS_REFRESH_TOKEN}:{account_id}")
+}
+
+pub fn set_refresh_token(account_id: &str, token: &str) -> AppResult<()> {
+    entry(&account_token_name(account_id))?.set_password(token)?;
     Ok(())
 }
 
-pub fn get_refresh_token() -> AppResult<Option<String>> {
-    match entry(MS_REFRESH_TOKEN)?.get_password() {
+pub fn get_refresh_token(account_id: &str) -> AppResult<Option<String>> {
+    read_entry(&account_token_name(account_id))
+}
+
+pub fn delete_refresh_token(account_id: &str) -> AppResult<()> {
+    delete_entry(&account_token_name(account_id))
+}
+
+/// Token de la versión anterior del launcher (una sola sesión global).
+/// Solo se usa para migrarlo a la entrada por cuenta.
+pub fn get_legacy_refresh_token() -> AppResult<Option<String>> {
+    read_entry(MS_REFRESH_TOKEN)
+}
+
+pub fn delete_legacy_refresh_token() -> AppResult<()> {
+    delete_entry(MS_REFRESH_TOKEN)
+}
+
+fn read_entry(name: &str) -> AppResult<Option<String>> {
+    match entry(name)?.get_password() {
         Ok(value) if !value.is_empty() => Ok(Some(value)),
         Ok(_) => Ok(None),
         Err(keyring::Error::NoEntry) => Ok(None),
@@ -43,8 +66,8 @@ pub fn get_refresh_token() -> AppResult<Option<String>> {
     }
 }
 
-pub fn delete_refresh_token() -> AppResult<()> {
-    match entry(MS_REFRESH_TOKEN)?.delete_credential() {
+fn delete_entry(name: &str) -> AppResult<()> {
+    match entry(name)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(AppError::from(error)),
     }

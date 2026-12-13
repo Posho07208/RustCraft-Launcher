@@ -1,9 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
-  Account,
+  AccountsState,
   AppConfig,
-  AuthStatus,
   Bootstrap,
   CatalogData,
   CatalogEntry,
@@ -95,11 +94,15 @@ export const api = {
   javaProbe: (path: string) => call<JavaRuntime>("java_probe", { path }),
   javaInstall: (major: number) => call<JavaRuntime>("java_install", { major }),
 
-  authStatus: () => call<AuthStatus>("auth_status"),
+  accounts: () => call<AccountsState>("accounts_list"),
+  addOfflineAccount: (username: string) =>
+    call<AccountsState>("accounts_add_offline", { username }),
+  renameOfflineAccount: (id: string, username: string) =>
+    call<AccountsState>("accounts_rename_offline", { id, username }),
+  setActiveAccount: (id: string) => call<AccountsState>("accounts_set_active", { id }),
+  removeAccount: (id: string) => call<AccountsState>("accounts_remove", { id }),
   authStart: () => call<DeviceCode>("auth_start"),
-  authComplete: (deviceCode: string) => call<Account>("auth_complete", { deviceCode }),
-  authRestore: () => call<Account | null>("auth_restore"),
-  authLogout: () => call<void>("auth_logout"),
+  authComplete: (deviceCode: string) => call<AccountsState>("auth_complete", { deviceCode }),
 
   githubStatus: () => call<GithubStatus>("github_status"),
   githubConnect: (token: string) => call<GithubStatus>("github_connect", { token }),

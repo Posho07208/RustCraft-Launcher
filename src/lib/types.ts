@@ -44,6 +44,9 @@ export interface AppConfig {
   auth: AuthConfig;
   updatesRepo: string;
   firstRun: boolean;
+  /** Solo lectura: las cuentas se modifican con los comandos `accounts_*` de Rust. */
+  accounts: StoredAccount[];
+  activeAccount: string | null;
 }
 
 export interface NewsItem {
@@ -258,17 +261,55 @@ export interface Defaults {
   jvmArgs: string;
 }
 
+/** `microsoft` = Premium (licencia verificada) · `offline` = No Premium (cuenta local). */
+export type AccountKind = "microsoft" | "offline";
+
 export interface Account {
   id: string;
   name: string;
   skinUrl: string | null;
+  kind: AccountKind;
 }
 
-export interface AuthStatus {
-  connected: boolean;
-  account: Account | null;
+export interface StoredAccount {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  skinUrl: string | null;
+  addedAt: string;
+}
+
+/**
+ * verified: licencia comprobada en esta sesión · stored: token guardado, sin comprobar aún ·
+ * signed-out: hay que volver a iniciar sesión · local: cuenta No Premium.
+ */
+export type AccountStatus = "verified" | "stored" | "signed-out" | "local";
+
+export interface AccountView {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  skinUrl: string | null;
+  addedAt: string;
+  active: boolean;
+  status: AccountStatus;
+}
+
+export interface Capabilities {
+  browse: boolean;
+  install: boolean;
+  download: boolean;
+  manage: boolean;
+  play: boolean;
+  playBlockedReason: string | null;
+}
+
+export interface AccountsState {
+  accounts: AccountView[];
+  activeId: string | null;
+  capabilities: Capabilities;
   clientIdConfigured: boolean;
-  hasStoredSession: boolean;
+  notice: string | null;
 }
 
 export interface DeviceCode {
@@ -384,6 +425,7 @@ export interface Bootstrap {
   catalog: CatalogData;
   instances: InstanceView[];
   account: Account | null;
+  accounts: AccountsState;
   paths: PathsInfo;
   defaults: Defaults;
 }

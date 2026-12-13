@@ -90,8 +90,9 @@ src-tauri/       backend Rust, motor Minecraft, configuración Tauri
 
 ## Seguridad
 
-- Sin autenticación offline ni cuentas pirata.
-- Tokens solo en el Administrador de credenciales de Windows.
+- Dos tipos de cuenta: **Premium** (Microsoft, licencia verificada) y **No Premium** (local, nombre + UUID offline). Ver `docs/ACCOUNTS.md`.
+- Los permisos y la identidad de lanzamiento se deciden en Rust, no en la interfaz.
+- Tokens de Microsoft solo en el Administrador de credenciales de Windows (uno por cuenta); las cuentas No Premium no guardan secretos.
 - HTTPS obligatorio y verificación SHA-1/SHA-256.
 - Protección contra path traversal en ZIP y `.mrpack`.
 - CSP restrictiva y escritura atómica de configuración y perfiles.

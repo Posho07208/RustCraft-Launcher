@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import type { PageId } from "../lib/types";
 import { useLauncher } from "../state/LauncherContext";
+import { statusLabel } from "../lib/accounts";
+import { AccountBadge } from "./AccountBadge";
+import { PlayerAvatar } from "./PlayerAvatar";
 import logoUrl from "../../assets/icon.svg";
 
 interface SidebarProps {
@@ -34,7 +37,8 @@ const CATALOG_SOURCE_LABEL: Record<string, string> = {
 };
 
 export function Sidebar({ page, onNavigate }: SidebarProps) {
-  const { account, instances, installs, catalog } = useLauncher();
+  const { account, accounts, instances, installs, catalog } = useLauncher();
+  const activeView = accounts?.accounts.find((item) => item.id === accounts.activeId) ?? null;
   const installing = Object.values(installs).filter((item) => !item.done).length;
   const catalogLabel = CATALOG_SOURCE_LABEL[catalog?.source ?? "seed"] ?? CATALOG_SOURCE_LABEL.seed;
 
@@ -69,16 +73,15 @@ export function Sidebar({ page, onNavigate }: SidebarProps) {
       <div className="sidebar-footer">
         <button type="button" className="account-chip" onClick={() => onNavigate("perfil")}>
           <span className="account-avatar">
-            {account?.skinUrl ? (
-              <img src={account.skinUrl} alt="" />
-            ) : (
-              <User size={17} />
-            )}
+            {account ? <PlayerAvatar id={account.id} skinUrl={account.skinUrl} size={34} /> : <User size={17} />}
           </span>
           <span className="account-meta">
             <strong>{account?.name ?? "Sin cuenta"}</strong>
-            <small>{account ? "Microsoft conectado" : "Inicia sesión para jugar"}</small>
+            <small>
+              {activeView ? statusLabel(activeView.kind, activeView.status) : "Sin sesión"}
+            </small>
           </span>
+          {account ? <AccountBadge kind={account.kind} compact /> : <span className="kind-badge kind-offline compact">SIN SESIÓN</span>}
         </button>
         <div className="sidebar-tip">
           <Sparkles size={14} />

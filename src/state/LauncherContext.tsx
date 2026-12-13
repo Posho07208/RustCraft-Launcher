@@ -11,6 +11,7 @@ import {
 import { api, errorMessage, subscribe } from "../lib/api";
 import type {
   Account,
+  AccountsState,
   AppConfig,
   Bootstrap,
   CatalogData,
@@ -36,7 +37,11 @@ interface LauncherValue {
   config: AppConfig | null;
   catalog: CatalogData | null;
   instances: InstanceView[];
+  /** Cuenta activa (Premium o No Premium), tal y como la informa Rust. */
   account: Account | null;
+  accounts: AccountsState | null;
+  /** True si hay que mostrar la pantalla de elegir/crear cuenta (no hay ninguna guardada). */
+  needsAccountSetup: boolean;
   downloads: Record<string, DownloadProgress>;
   installs: Record<string, InstallProgress>;
   running: Record<string, number>;
@@ -48,7 +53,8 @@ interface LauncherValue {
   refreshInstances: () => Promise<void>;
   refreshCatalog: () => Promise<void>;
   applyConfig: (config: AppConfig) => void;
-  setAccount: (account: Account | null) => void;
+  setAccounts: (accounts: AccountsState) => void;
+  skipAccountSetup: () => void;
   selectInstance: (id: string) => Promise<void>;
   play: (id: string) => Promise<void>;
   install: (id: string) => Promise<void>;
@@ -67,7 +73,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [instances, setInstances] = useState<InstanceView[]>([]);
-  const [account, setAccountState] = useState<Account | null>(null);
+  const [accounts, setAccountsState] = useState<AccountsState | null>(null);
+  const [setupSkipped, setSetupSkipped] = useState(false);
   const [downloads, setDownloads] = useState<Record<string, DownloadProgress>>({});
   const [installs, setInstalls] = useState<Record<string, InstallProgress>>({});
   const [running, setRunning] = useState<Record<string, number>>({});
@@ -120,7 +127,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
         setConfig(data.config);
         setCatalog(data.catalog);
         setInstances(data.instances);
-        setAccountState(data.account);
+        setAccountsState(data.accounts);
         if (data.config.catalogAutoRefresh) {
           api
             .catalogRefresh()
@@ -132,8 +139,9 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
             });
         }
         if (data.config.firstRun) {
-          notify("Bienvenido a RustCraft. Configura tu cuenta y Java en Ajustes.", "info");
+          notify("Bienvenido a RustCraft. Revisa Java y la memoria RAM en Configuración.", "info");
         }
+        if (data.accounts.notice) notify(data.accounts.notice, "info");
       })
       .catch((error) => setFatal(errorMessage(error)));
     return () => {
@@ -203,9 +211,19 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     setConfig(next);
   }, []);
 
-  const setAccount = useCallback((next: Account | null) => {
-    setAccountState(next);
+  const setAccounts = useCallback((next: AccountsState) => {
+    setAccountsState(next);
   }, []);
+
+  const skipAccountSetup = useCallback(() => setSetupSkipped(true), []);
+
+  const account = useMemo<Account | null>(() => {
+    const active = accounts?.accounts.find((item) => item.id === accounts.activeId);
+    if (!active) return null;
+    return { id: active.id, name: active.name, skinUrl: active.skinUrl, kind: active.kind };
+  }, [accounts]);
+
+  const needsAccountSetup = accounts !== null && accounts.accounts.length === 0 && !setupSkipped;
 
   const selectInstance = useCallback(
     async (id: string) => {
@@ -297,6 +315,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       catalog,
       instances,
       account,
+      accounts,
+      needsAccountSetup,
       downloads,
       installs,
       running,
@@ -308,7 +328,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       refreshInstances,
       refreshCatalog,
       applyConfig,
-      setAccount,
+      setAccounts,
+      skipAccountSetup,
       selectInstance,
       play,
       install,
@@ -323,6 +344,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       catalog,
       instances,
       account,
+      accounts,
+      needsAccountSetup,
       downloads,
       installs,
       running,
@@ -334,7 +357,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
       refreshInstances,
       refreshCatalog,
       applyConfig,
-      setAccount,
+      setAccounts,
+      skipAccountSetup,
       selectInstance,
       play,
       install,

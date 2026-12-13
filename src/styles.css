@@ -2931,3 +2931,373 @@ a {
     align-items: stretch;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Cuentas: Premium (Microsoft) y No Premium (locales)                 */
+/* ------------------------------------------------------------------ */
+
+.player-avatar {
+  display: block;
+  position: relative;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.kind-badge.compact {
+  padding: 2px 6px;
+  font-size: 9px;
+  gap: 3px;
+}
+
+.kind-premium {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #ffc38c;
+}
+
+.kind-offline {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-strong);
+  color: var(--text-soft);
+}
+
+.inline-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Barra lateral: la insignia va junto al nombre sin romper el chip. */
+.account-chip .account-meta {
+  flex: 1;
+}
+
+.account-chip .kind-badge.compact {
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+/* Pantalla de selección de modo */
+.setup-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  place-items: center;
+  padding: 28px 24px;
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(255, 138, 42, 0.12), transparent 65%),
+    var(--bg);
+}
+
+.setup-inner {
+  width: min(980px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: setup-in 0.45s ease both;
+}
+
+.setup-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.setup-header h1 {
+  margin: 2px 0 6px;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+.setup-header .page-subtitle {
+  max-width: 620px;
+  margin: 0;
+}
+
+.setup-logo {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 8px 22px rgba(255, 138, 42, 0.35));
+}
+
+.setup-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  animation: setup-in 0.5s ease both;
+}
+
+.setup-offline {
+  animation-delay: 0.08s;
+}
+
+.setup-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-border);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+
+.setup-premium {
+  background:
+    radial-gradient(520px 220px at 90% -10%, rgba(255, 138, 42, 0.13), transparent 60%),
+    var(--panel);
+}
+
+.setup-card h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.setup-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.setup-card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.setup-offline .setup-card-icon {
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-strong);
+}
+
+.setup-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.setup-card .ms-login,
+.setup-card .offline-form {
+  width: 100%;
+  margin-top: auto;
+}
+
+.setup-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.setup-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  color: var(--text-soft);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--accent);
+}
+
+@keyframes setup-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .setup-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-inner,
+  .setup-card {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Formularios de cuenta */
+.offline-form,
+.ms-login,
+.client-id-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wide-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.compact-flow {
+  grid-template-columns: 1fr;
+}
+
+.offline-note {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+/* Perfil: lista de cuentas y capacidades */
+.account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  flex-wrap: wrap;
+}
+
+.account-row-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: block;
+}
+
+.account-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.account-row-meta small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.account-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rename-box,
+.confirm-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rename-box input {
+  min-width: 150px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--panel-solid);
+  color: var(--text);
+}
+
+.capability-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.capability-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+}
+
+.cap-ok {
+  color: var(--success);
+  background: rgba(79, 209, 139, 0.08);
+  border-color: rgba(79, 209, 139, 0.22) !important;
+}
+
+.cap-blocked {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+}

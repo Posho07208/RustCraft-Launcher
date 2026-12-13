@@ -1,3 +1,4 @@
+mod accounts;
 mod archive;
 mod auth;
 mod catalog;
@@ -12,6 +13,7 @@ mod minecraft;
 mod models;
 mod mrpack;
 mod paths;
+mod permissions;
 mod secrets;
 mod state;
 mod util;
@@ -96,11 +98,13 @@ pub fn run() {
             commands::java_detect,
             commands::java_probe,
             commands::java_install,
-            commands::auth_status,
+            commands::accounts_list,
+            commands::accounts_add_offline,
+            commands::accounts_rename_offline,
+            commands::accounts_set_active,
+            commands::accounts_remove,
             commands::auth_start,
             commands::auth_complete,
-            commands::auth_restore,
-            commands::auth_logout,
             commands::github_status,
             commands::github_connect,
             commands::github_disconnect,

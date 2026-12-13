@@ -573,7 +573,7 @@ export function SettingsPage() {
 
       <p className="muted small">
         <Trash2 size={13} /> RustCraft no guarda contraseñas. El token de GitHub vive en el Administrador de
-        credenciales de Windows y la sesión de Microsoft se renueva con un refresh token protegido por el sistema.
+        credenciales de Windows y la sesión de cada cuenta Microsoft se renueva con su propio refresh token protegido por el sistema. Las cuentas No Premium se gestionan en Perfil.
       </p>
     </div>
   );

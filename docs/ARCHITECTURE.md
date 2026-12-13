@@ -42,7 +42,9 @@ comandos: no hay descargas, instalaciones ni autenticación simuladas en el fron
 | `minecraft/loader.rs` | Fabric, Quilt, Forge y NeoForge: metadatos, instaladores y perfiles. |
 | `minecraft/install.rs` | Orquestación: librerías, assets, natives, logging, archivos de modpack, estado final. |
 | `minecraft/launch.rs` | Línea de comandos JVM/game, variables, logging, proceso y parada. |
-| `auth.rs` | Flujo device code de Microsoft, cadena XBL → XSTS → Minecraft, refresh token. |
+| `auth.rs` | Flujo device code de Microsoft, cadena XBL → XSTS → Minecraft, refresh token **por cuenta**. |
+| `accounts.rs` | Administrador unificado de cuentas (Microsoft y No Premium), UUID offline, `LaunchIdentity`. |
+| `permissions.rs` | Permisos centralizados (`Capabilities`): explorar/instalar/descargar/administrar/jugar. |
 | `secrets.rs` | Tokens en el Administrador de credenciales de Windows vía `keyring`. |
 | `github.rs` | API de GitHub: estado, token, publicación atómica del catálogo, retiro, hash. |
 | `commands.rs` | Superficie pública invocable desde React. |

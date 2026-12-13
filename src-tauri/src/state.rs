@@ -16,7 +16,8 @@ pub struct AppState {
     pub paths: AppPaths,
     pub config: RwLock<AppConfig>,
     pub catalog: RwLock<CatalogData>,
-    pub auth: RwLock<Option<AccountSession>>,
+    /// Sesiones de Microsoft verificadas en memoria, por id de cuenta.
+    pub auth: RwLock<HashMap<String, AccountSession>>,
     pub device_flow: Mutex<Option<DeviceCode>>,
     pub installing: Mutex<HashSet<String>>,
     pub running: Mutex<HashMap<String, u32>>,
@@ -38,7 +39,7 @@ impl AppState {
             paths,
             config: RwLock::new(config),
             catalog: RwLock::new(catalog),
-            auth: RwLock::new(None),
+            auth: RwLock::new(HashMap::new()),
             device_flow: Mutex::new(None),
             installing: Mutex::new(HashSet::new()),
             running: Mutex::new(HashMap::new()),
@@ -69,16 +70,19 @@ impl AppState {
         self.save_config(&next).await
     }
 
+    /// Cuenta activa según la configuración (puede ser Microsoft o No Premium).
     pub async fn account(&self) -> Option<Account> {
-        self.auth.read().await.as_ref().map(|s| s.account.clone())
+        let config = self.config.read().await;
+        let id = config.active_account.as_ref()?;
+        config
+            .accounts
+            .iter()
+            .find(|a| &a.id == id)
+            .map(|a| a.to_account())
     }
 
-    pub async fn session(&self) -> Option<AccountSession> {
-        self.auth.read().await.clone()
-    }
-
-    pub async fn set_session(&self, session: Option<AccountSession>) {
-        *self.auth.write().await = session;
+    pub async fn session(&self, account_id: &str) -> Option<AccountSession> {
+        self.auth.read().await.get(account_id).cloned()
     }
 
     pub fn begin_install(&self, instance_id: &str) -> AppResult<()> {

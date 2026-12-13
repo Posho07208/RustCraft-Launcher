@@ -1,7 +1,8 @@
 # Autenticación de Microsoft
 
 RustCraft usa **solo el flujo oficial de Microsoft** (OAuth 2.0 device code) y la cadena de
-autenticación de Minecraft. No existe autenticación offline ni cuentas pirata.
+autenticación de Minecraft para las cuentas **Premium**. Las cuentas **No Premium** (locales) son
+independientes de este flujo y se describen en [ACCOUNTS.md](ACCOUNTS.md).
 
 ## 1. Crear la aplicación en Microsoft Entra
 
@@ -60,9 +61,13 @@ credenciales de Windows mediante `keyring`; nunca se escribe en JSON, logs ni ca
 
 ## 4. Sesión y cierre
 
-- Al arrancar, `auth_restore` intenta renovar la sesión con el refresh token guardado.
-- `auth_logout` elimina el refresh token del sistema y limpia la sesión en memoria.
-- Si Microsoft invalida la sesión, Minecraft pedirá volver a iniciar sesión.
+- Cada cuenta Microsoft guarda su propio refresh token (`microsoft-refresh-token:<uuid>`) en el almacén seguro.
+- Al cambiar de cuenta activa (`accounts_set_active`) y al lanzar el juego se renueva la sesión de esa cuenta
+  y se vuelve a comprobar que tiene perfil de Minecraft: Java Edition.
+- `accounts_remove` (Cerrar sesión) elimina el refresh token de esa cuenta y su sesión en memoria.
+- Si Microsoft invalida la sesión, se avisa y hay que volver a iniciar sesión con esa cuenta.
+- Migración: el token único de versiones anteriores (`microsoft-refresh-token`) se convierte en una cuenta
+  guardada la primera vez que se abre el launcher con el Client ID configurado.
 
 ## 5. Problemas frecuentes
 
@@ -77,5 +82,5 @@ credenciales de Windows mediante `keyring`; nunca se escribe en JSON, logs ni ca
 ## Requisitos de seguridad
 
 - No publiques tokens, refresh tokens ni capturas con ellos.
-- No añadas autenticación offline: el backend no la implementa.
+- Las cuentas No Premium no usan tokens ni contraseñas; no mezcles su lógica con la de Microsoft.
 - Si distribuyes el launcher, documenta tu propio client ID y su política de privacidad.

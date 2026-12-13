@@ -30,6 +30,7 @@ export function HomePage({ onNavigate }: { onNavigate: (page: PageId) => void })
     installs,
     running,
     account,
+    accounts,
     config,
     notify,
     play,
@@ -49,8 +50,8 @@ export function HomePage({ onNavigate }: { onNavigate: (page: PageId) => void })
 
   async function handlePlay() {
     if (!activeInstance) return;
-    if (!account) {
-      notify("Inicia sesión con Microsoft en Perfil antes de jugar.", "error");
+    if (!isRunning && !account) {
+      notify(accounts?.capabilities.playBlockedReason ?? "Selecciona o crea una cuenta en Perfil para jugar.", "error");
       onNavigate("perfil");
       return;
     }
@@ -119,7 +120,7 @@ export function HomePage({ onNavigate }: { onNavigate: (page: PageId) => void })
         <div className="heading-actions">
           <button type="button" className="ghost-button" onClick={() => onNavigate("perfil")}>
             <UserRound size={16} />
-            {account ? "Cuenta conectada" : "Conectar cuenta"}
+            {account ? (account.kind === "microsoft" ? "Cuenta Premium" : "Cuenta No Premium") : "Elegir cuenta"}
           </button>
         </div>
       </div>

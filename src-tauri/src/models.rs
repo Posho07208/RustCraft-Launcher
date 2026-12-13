@@ -161,6 +161,11 @@ pub struct AppConfig {
     pub auth: AuthConfig,
     pub updates_repo: String,
     pub first_run: bool,
+    /// Cuentas guardadas (Microsoft y No Premium). Nunca contiene tokens:
+    /// los refresh tokens de Microsoft viven en el almacén seguro del sistema.
+    pub accounts: Vec<StoredAccount>,
+    /// Id de la cuenta activa (la que se usa al lanzar Minecraft).
+    pub active_account: Option<String>,
 }
 
 impl Default for AppConfig {
@@ -189,6 +194,8 @@ impl Default for AppConfig {
             auth: AuthConfig::default(),
             updates_repo: String::new(),
             first_run: true,
+            accounts: Vec::new(),
+            active_account: None,
         }
     }
 }
@@ -221,6 +228,15 @@ impl AppConfig {
         self.game_dir = self.game_dir.trim().to_string();
         self.catalog_url = self.catalog_url.trim().to_string();
         self.jvm_args = self.jvm_args.trim().to_string();
+        // La cuenta activa siempre debe existir; si no, se elige la primera guardada.
+        let active_exists = self
+            .active_account
+            .as_ref()
+            .map(|id| self.accounts.iter().any(|a| &a.id == id))
+            .unwrap_or(false);
+        if !active_exists {
+            self.active_account = self.accounts.first().map(|a| a.id.clone());
+        }
         self
     }
 
@@ -563,21 +579,85 @@ pub struct Defaults {
 // Autenticación
 // ---------------------------------------------------------------------------
 
+/// Tipo de cuenta. `Microsoft` = Premium (licencia oficial verificada);
+/// `Offline` = No Premium (cuenta local sin licencia, solo nombre y UUID).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AccountKind {
+    #[default]
+    Microsoft,
+    Offline,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {
     pub id: String,
     pub name: String,
     pub skin_url: Option<String>,
+    #[serde(default)]
+    pub kind: AccountKind,
+}
+
+/// Cuenta persistida en `config.json` (sin ningún secreto).
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StoredAccount {
+    pub id: String,
+    pub name: String,
+    pub kind: AccountKind,
+    pub skin_url: Option<String>,
+    pub added_at: String,
+}
+
+impl StoredAccount {
+    pub fn to_account(&self) -> Account {
+        Account {
+            id: self.id.clone(),
+            name: self.name.clone(),
+            skin_url: self.skin_url.clone(),
+            kind: self.kind,
+        }
+    }
+}
+
+/// Estado de una cuenta tal y como lo representa la interfaz.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountView {
+    pub id: String,
+    pub name: String,
+    pub kind: AccountKind,
+    pub skin_url: Option<String>,
+    pub added_at: String,
+    pub active: bool,
+    /// `verified` (licencia comprobada en esta sesión), `stored` (token guardado, aún
+    /// sin comprobar), `signed-out` (hay que volver a iniciar sesión) y `local`
+    /// (cuenta No Premium: no tiene licencia ni autenticación oficial).
+    pub status: String,
+}
+
+/// Qué puede hacer el launcher con la cuenta activa. Se calcula en Rust.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Capabilities {
+    pub browse: bool,
+    pub install: bool,
+    pub download: bool,
+    pub manage: bool,
+    pub play: bool,
+    pub play_blocked_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct AuthStatus {
-    pub connected: bool,
-    pub account: Option<Account>,
+pub struct AccountsState {
+    pub accounts: Vec<AccountView>,
+    pub active_id: Option<String>,
+    pub capabilities: Capabilities,
     pub client_id_configured: bool,
-    pub has_stored_session: bool,
+    /// Aviso no fatal para mostrar al usuario (por ejemplo, sesión caducada).
+    pub notice: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -741,6 +821,41 @@ pub struct Bootstrap {
     pub catalog: CatalogData,
     pub instances: Vec<InstanceView>,
     pub account: Option<Account>,
+    pub accounts: AccountsState,
     pub paths: PathsInfo,
     pub defaults: Defaults,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_antigua_sin_cuentas_sigue_cargando() {
+        let config: AppConfig = serde_json::from_str(r#"{"memoryMb": 6144, "firstRun": false}"#).unwrap();
+        assert!(config.accounts.is_empty());
+        assert!(config.active_account.is_none());
+        assert_eq!(config.memory_mb, 6144);
+    }
+
+    #[test]
+    fn la_cuenta_activa_inexistente_se_corrige() {
+        let mut config = AppConfig::default();
+        config.accounts = vec![
+            StoredAccount { id: "a".into(), name: "Uno".into(), kind: AccountKind::Offline, ..Default::default() },
+            StoredAccount { id: "b".into(), name: "Dos".into(), kind: AccountKind::Microsoft, ..Default::default() },
+        ];
+        config.active_account = Some("zzz".into());
+        assert_eq!(config.clone().normalized().active_account.as_deref(), Some("a"));
+        config.active_account = Some("b".into());
+        assert_eq!(config.clone().normalized().active_account.as_deref(), Some("b"));
+        config.accounts.clear();
+        assert_eq!(config.normalized().active_account, None);
+    }
+
+    #[test]
+    fn cuenta_sin_kind_se_interpreta_como_microsoft() {
+        let account: Account = serde_json::from_str(r#"{"id":"x","name":"N","skinUrl":null}"#).unwrap();
+        assert_eq!(account.kind, AccountKind::Microsoft);
+    }
 }
