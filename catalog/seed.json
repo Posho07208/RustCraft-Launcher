@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "source": "seed",
+  "sourceUrl": null,
+  "fetchedAt": "2026-12-13T05:08:13.129Z",
+  "index": {
+    "schemaVersion": 1,
+    "generatedAt": "2026-12-12T00:00:00Z",
+    "news": [
+      {
+        "id": "bienvenida",
+        "title": "RustCraft Launcher ya está disponible",
+        "body": "Instala Minecraft, elige Fabric, NeoForge, Forge o Quilt y mantén tus perfiles aislados. El catálogo se actualiza desde GitHub sin reinstalar el launcher.",
+        "date": "2026-12-12",
+        "url": null,
+        "pinned": true
+      },
+      {
+        "id": "catalogo-remoto",
+        "title": "Catálogo remoto con verificación SHA-256",
+        "body": "Los modpacks publicados se verifican antes de instalarse. Puedes actualizar el catálogo manualmente desde Explorar o Configuración.",
+        "date": "2026-12-10",
+        "url": null,
+        "pinned": false
+      },
+      {
+        "id": "seguridad",
+        "title": "Credenciales fuera del ejecutable",
+        "body": "Los tokens de GitHub y de Microsoft se guardan en el Administrador de credenciales de Windows, nunca en el código ni en los archivos del catálogo.",
+        "date": "2026-12-08",
+        "url": null,
+        "pinned": false
+      }
+    ],
+    "modpacks": [
+      {
+        "id": "rustcraft-vanilla",
+        "name": "RustCraft Vanilla",
+        "summary": "Perfil base de Minecraft 1.21.1 sin mods, listo para jugar.",
+        "author": "RustCraft",
+        "icon": null,
+        "tags": [
+          "vanilla",
+          "base",
+          "ligero"
+        ],
+        "featured": true,
+        "retired": false,
+        "latest": {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "vanilla",
+          "loaderVersion": null,
+          "updatedAt": "2026-12-12T00:00:00Z",
+          "size": 0,
+          "javaMajor": 21
+        },
+        "detail": "modpacks/rustcraft-vanilla.json",
+        "updatedAt": "2026-12-12T00:00:00Z"
+      },
+      {
+        "id": "fabric-ligero",
+        "name": "Fabric Ligero",
+        "summary": "Perfil Fabric 1.21.1 preparado para añadir tus propios mods.",
+        "author": "RustCraft",
+        "icon": null,
+        "tags": [
+          "fabric",
+          "rendimiento",
+          "base"
+        ],
+        "featured": true,
+        "retired": false,
+        "latest": {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "fabric",
+          "loaderVersion": "0.20.1",
+          "updatedAt": "2026-12-12T00:00:00Z",
+          "size": 0,
+          "javaMajor": 21
+        },
+        "detail": "modpacks/fabric-ligero.json",
+        "updatedAt": "2026-12-12T00:00:00Z"
+      },
+      {
+        "id": "neoforge-tecnico",
+        "name": "NeoForge Técnico",
+        "summary": "Perfil NeoForge 1.21.1 para mods técnicos y automatización.",
+        "author": "RustCraft",
+        "icon": null,
+        "tags": [
+          "neoforge",
+          "tecnico",
+          "base"
+        ],
+        "featured": true,
+        "retired": false,
+        "latest": {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "neoforge",
+          "loaderVersion": "21.1.268",
+          "updatedAt": "2026-12-12T00:00:00Z",
+          "size": 0,
+          "javaMajor": 21
+        },
+        "detail": "modpacks/neoforge-tecnico.json",
+        "updatedAt": "2026-12-12T00:00:00Z"
+      },
+      {
+        "id": "forge-clasico",
+        "name": "Forge Clásico",
+        "summary": "Perfil Forge 1.21.1 con la versión recomendada del instalador oficial.",
+        "author": "RustCraft",
+        "icon": null,
+        "tags": [
+          "forge",
+          "clasico",
+          "base"
+        ],
+        "featured": false,
+        "retired": false,
+        "latest": {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "forge",
+          "loaderVersion": "52.1.20",
+          "updatedAt": "2026-12-12T00:00:00Z",
+          "size": 0,
+          "javaMajor": 21
+        },
+        "detail": "modpacks/forge-clasico.json",
+        "updatedAt": "2026-12-12T00:00:00Z"
+      },
+      {
+        "id": "quilt-creativo",
+        "name": "Quilt Creativo",
+        "summary": "Perfil Quilt 1.21.1 para experimentar con el ecosistema Quilt.",
+        "author": "RustCraft",
+        "icon": null,
+        "tags": [
+          "quilt",
+          "creativo",
+          "base"
+        ],
+        "featured": false,
+        "retired": false,
+        "latest": {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "quilt",
+          "loaderVersion": "0.20.0-beta.9",
+          "updatedAt": "2026-12-12T00:00:00Z",
+          "size": 0,
+          "javaMajor": 21
+        },
+        "detail": "modpacks/quilt-creativo.json",
+        "updatedAt": "2026-12-12T00:00:00Z"
+      }
+    ]
+  },
+  "details": {
+    "rustcraft-vanilla": {
+      "id": "rustcraft-vanilla",
+      "name": "RustCraft Vanilla",
+      "description": "Perfil base de Minecraft 1.21.1 sin mods. Sirve como instalación limpia para jugar, probar el launcher o crear tu propio modpack encima.",
+      "author": "RustCraft",
+      "icon": null,
+      "tags": [
+        "vanilla",
+        "base",
+        "ligero"
+      ],
+      "featured": true,
+      "retired": false,
+      "links": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "vanilla",
+          "loaderVersion": null,
+          "format": "none",
+          "downloadUrl": null,
+          "fileName": null,
+          "sha256": null,
+          "size": null,
+          "changelog": "Versión inicial.",
+          "releasedAt": "2026-12-12T00:00:00Z",
+          "javaMajor": 21
+        }
+      ]
+    },
+    "fabric-ligero": {
+      "id": "fabric-ligero",
+      "name": "Fabric Ligero",
+      "description": "Perfil Fabric 1.21.1 preparado para añadir mods de rendimiento o cualquier otro mod compatible. No incluye mods por defecto: la instalación base es completamente funcional.",
+      "author": "RustCraft",
+      "icon": null,
+      "tags": [
+        "fabric",
+        "rendimiento",
+        "base"
+      ],
+      "featured": true,
+      "retired": false,
+      "links": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "fabric",
+          "loaderVersion": "0.20.1",
+          "format": "none",
+          "downloadUrl": null,
+          "fileName": null,
+          "sha256": null,
+          "size": null,
+          "changelog": "Versión inicial con Fabric Loader 0.20.1.",
+          "releasedAt": "2026-12-12T00:00:00Z",
+          "javaMajor": 21
+        }
+      ]
+    },
+    "neoforge-tecnico": {
+      "id": "neoforge-tecnico",
+      "name": "NeoForge Técnico",
+      "description": "Perfil NeoForge 1.21.1 para mods técnicos y de automatización. La instalación utiliza el instalador oficial de NeoForge y Java 21.",
+      "author": "RustCraft",
+      "icon": null,
+      "tags": [
+        "neoforge",
+        "tecnico",
+        "base"
+      ],
+      "featured": true,
+      "retired": false,
+      "links": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "neoforge",
+          "loaderVersion": "21.1.268",
+          "format": "none",
+          "downloadUrl": null,
+          "fileName": null,
+          "sha256": null,
+          "size": null,
+          "changelog": "Versión inicial con NeoForge 21.1.268.",
+          "releasedAt": "2026-12-12T00:00:00Z",
+          "javaMajor": 21
+        }
+      ]
+    },
+    "forge-clasico": {
+      "id": "forge-clasico",
+      "name": "Forge Clásico",
+      "description": "Perfil Forge 1.21.1 con la versión recomendada. Usa el instalador oficial de Forge y conserva los archivos del usuario entre actualizaciones.",
+      "author": "RustCraft",
+      "icon": null,
+      "tags": [
+        "forge",
+        "clasico",
+        "base"
+      ],
+      "featured": false,
+      "retired": false,
+      "links": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "forge",
+          "loaderVersion": "52.1.20",
+          "format": "none",
+          "downloadUrl": null,
+          "fileName": null,
+          "sha256": null,
+          "size": null,
+          "changelog": "Versión inicial con Forge 52.1.20.",
+          "releasedAt": "2026-12-12T00:00:00Z",
+          "javaMajor": 21
+        }
+      ]
+    },
+    "quilt-creativo": {
+      "id": "quilt-creativo",
+      "name": "Quilt Creativo",
+      "description": "Perfil Quilt 1.21.1 para experimentar con el ecosistema Quilt. Usa la versión de loader publicada por Quilt Meta.",
+      "author": "RustCraft",
+      "icon": null,
+      "tags": [
+        "quilt",
+        "creativo",
+        "base"
+      ],
+      "featured": false,
+      "retired": false,
+      "links": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": "1.21.1",
+          "loader": "quilt",
+          "loaderVersion": "0.20.0-beta.9",
+          "format": "none",
+          "downloadUrl": null,
+          "fileName": null,
+          "sha256": null,
+          "size": null,
+          "changelog": "Versión inicial con Quilt Loader 0.20.0-beta.9.",
+          "releasedAt": "2026-12-12T00:00:00Z",
+          "javaMajor": 21
+        }
+      ]
+    }
+  },
+  "warning": null
+}

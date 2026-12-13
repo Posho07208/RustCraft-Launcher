@@ -1,0 +1,27 @@
+{
+  "id": "neoforge-tecnico",
+  "name": "NeoForge Técnico",
+  "description": "Perfil NeoForge 1.21.1 para mods técnicos y de automatización. La instalación utiliza el instalador oficial de NeoForge y Java 21.",
+  "author": "RustCraft",
+  "icon": null,
+  "tags": ["neoforge", "tecnico", "base"],
+  "featured": true,
+  "retired": false,
+  "links": [],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "minecraft": "1.21.1",
+      "loader": "neoforge",
+      "loaderVersion": "21.1.268",
+      "format": "none",
+      "downloadUrl": null,
+      "fileName": null,
+      "sha256": null,
+      "size": null,
+      "changelog": "Versión inicial con NeoForge 21.1.268.",
+      "releasedAt": "2026-12-12T00:00:00Z",
+      "javaMajor": 21
+    }
+  ]
+}

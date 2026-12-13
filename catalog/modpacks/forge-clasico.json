@@ -1,0 +1,27 @@
+{
+  "id": "forge-clasico",
+  "name": "Forge Clásico",
+  "description": "Perfil Forge 1.21.1 con la versión recomendada. Usa el instalador oficial de Forge y conserva los archivos del usuario entre actualizaciones.",
+  "author": "RustCraft",
+  "icon": null,
+  "tags": ["forge", "clasico", "base"],
+  "featured": false,
+  "retired": false,
+  "links": [],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "minecraft": "1.21.1",
+      "loader": "forge",
+      "loaderVersion": "52.1.20",
+      "format": "none",
+      "downloadUrl": null,
+      "fileName": null,
+      "sha256": null,
+      "size": null,
+      "changelog": "Versión inicial con Forge 52.1.20.",
+      "releasedAt": "2026-12-12T00:00:00Z",
+      "javaMajor": 21
+    }
+  ]
+}

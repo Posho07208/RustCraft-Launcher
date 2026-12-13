@@ -1,0 +1,27 @@
+{
+  "id": "fabric-ligero",
+  "name": "Fabric Ligero",
+  "description": "Perfil Fabric 1.21.1 preparado para añadir mods de rendimiento o cualquier otro mod compatible. No incluye mods por defecto: la instalación base es completamente funcional.",
+  "author": "RustCraft",
+  "icon": null,
+  "tags": ["fabric", "rendimiento", "base"],
+  "featured": true,
+  "retired": false,
+  "links": [],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "minecraft": "1.21.1",
+      "loader": "fabric",
+      "loaderVersion": "0.20.1",
+      "format": "none",
+      "downloadUrl": null,
+      "fileName": null,
+      "sha256": null,
+      "size": null,
+      "changelog": "Versión inicial con Fabric Loader 0.20.1.",
+      "releasedAt": "2026-12-12T00:00:00Z",
+      "javaMajor": 21
+    }
+  ]
+}

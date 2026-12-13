@@ -1,0 +1,27 @@
+{
+  "id": "rustcraft-vanilla",
+  "name": "RustCraft Vanilla",
+  "description": "Perfil base de Minecraft 1.21.1 sin mods. Sirve como instalación limpia para jugar, probar el launcher o crear tu propio modpack encima.",
+  "author": "RustCraft",
+  "icon": null,
+  "tags": ["vanilla", "base", "ligero"],
+  "featured": true,
+  "retired": false,
+  "links": [],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "minecraft": "1.21.1",
+      "loader": "vanilla",
+      "loaderVersion": null,
+      "format": "none",
+      "downloadUrl": null,
+      "fileName": null,
+      "sha256": null,
+      "size": null,
+      "changelog": "Versión inicial.",
+      "releasedAt": "2026-12-12T00:00:00Z",
+      "javaMajor": 21
+    }
+  ]
+}

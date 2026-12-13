@@ -1,0 +1,27 @@
+{
+  "id": "quilt-creativo",
+  "name": "Quilt Creativo",
+  "description": "Perfil Quilt 1.21.1 para experimentar con el ecosistema Quilt. Usa la versión de loader publicada por Quilt Meta.",
+  "author": "RustCraft",
+  "icon": null,
+  "tags": ["quilt", "creativo", "base"],
+  "featured": false,
+  "retired": false,
+  "links": [],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "minecraft": "1.21.1",
+      "loader": "quilt",
+      "loaderVersion": "0.20.0-beta.9",
+      "format": "none",
+      "downloadUrl": null,
+      "fileName": null,
+      "sha256": null,
+      "size": null,
+      "changelog": "Versión inicial con Quilt Loader 0.20.0-beta.9.",
+      "releasedAt": "2026-12-12T00:00:00Z",
+      "javaMajor": 21
+    }
+  ]
+}

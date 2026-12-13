@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release (por ejemplo v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Build and publish installer
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          releaseName: "RustCraft Launcher ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          releaseBody: |
+            Instalador y versión portable de RustCraft Launcher.
+
+            - Instalador NSIS por usuario (sin permisos de administrador).
+            - ZIP portable: requiere WebView2 Runtime.
+          releaseDraft: false
+          prerelease: false
+          args: --bundles nsis
+
+      - name: Create portable ZIP
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force -Path portable | Out-Null
+          Copy-Item src-tauri/target/release/rustcraft-launcher.exe portable/
+          @"
+          RustCraft Launcher $version - versión portable
+          ================================================
+
+          Ejecuta rustcraft-launcher.exe.
+          Requiere Microsoft Edge WebView2 Runtime (incluido en Windows 10/11 actualizados).
+          No instala accesos directos ni se actualiza automáticamente.
+          "@ | Set-Content -Path portable/LEEME.txt -Encoding UTF8
+          Compress-Archive -Path portable/* -DestinationPath "RustCraft-Launcher-$version-portable.zip" -Force
+
+      - name: Upload portable ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          gh release upload $tag "RustCraft-Launcher-$version-portable.zip" --clobber

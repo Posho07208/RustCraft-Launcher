@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Local secrets and signing keys (NEVER commit)
+.keys/
+*.pem
+*.key
+.env
+.env.*
+!/.env.example
+
+# Local app data / test artifacts
+.catalog-out/
+*.mrpack
+*.part
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
