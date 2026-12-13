@@ -2,7 +2,7 @@
 
 Launcher de Minecraft moderno para Windows, escrito en **Rust + Tauri 2** con interfaz
 **React + TypeScript**. Instala Minecraft y modpacks de forma real, mantiene el catálogo en GitHub
-y usa únicamente la autenticación oficial de Microsoft.
+y admite dos tipos de cuenta: **Premium** (inicio de sesión oficial de Microsoft con verificación de licencia de Minecraft: Java Edition) y **No Premium** (cuenta local, solo nombre de usuario, sin licencia oficial).
 
 ![RustCraft](assets/icon.svg)
 
@@ -17,8 +17,7 @@ y usa únicamente la autenticación oficial de Microsoft.
   commits atómicos mediante la API de GitHub.
 - **Importación y exportación**: `.mrpack` de Modrinth, ZIP de carpeta de juego, duplicado y
   exportación portable.
-- **Cuenta de Microsoft oficial**: device code OAuth, cadena Xbox Live → Minecraft, refresh token
-  protegido por el Administrador de credenciales de Windows.
+- **Cuentas Premium y No Premium**: las Premium usan device code OAuth y la cadena Xbox Live → Minecraft con verificación de licencia, y guardan su refresh token en el Administrador de credenciales de Windows. Las No Premium son locales (nombre + UUID offline), no tienen licencia oficial y no usan servicios de Microsoft ni de Mojang. Puedes guardar varias de cada tipo y cambiar entre ellas.
 - **Descargas reales**: streaming, reanudación por HTTP Range, límite de velocidad, concurrencia,
   cancelación y progreso en vivo.
 - **Interfaz oscura con acentos naranja**, tarjetas de modpacks, barra lateral, modales y diseño
